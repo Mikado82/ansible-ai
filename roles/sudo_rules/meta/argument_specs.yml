@@ -79,7 +79,7 @@ argument_specs:
                 description: Add the SETENV tag (the user may pass environment variables).
       sudo_rules_nopasswd:
         type: bool
-        default: false
+        default: true
         description: Default of "nopasswd" for rules that do not set it.
       sudo_rules_dir:
         type: str

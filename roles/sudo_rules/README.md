@@ -37,18 +37,18 @@ sudo_rules_list:
       - commands:
           - /usr/bin/systemctl restart nginx   # exactly these arguments
           - /usr/bin/journalctl                # any arguments
-        nopasswd: true                         # no password prompt
       - edit_files:
           - /etc/nginx/nginx.conf
-      - commands: /usr/bin/apt                 # password required (default)
+      - commands: /usr/bin/apt
+        nopasswd: false                        # password required
       - commands: /usr/bin/psql
         run_as: postgres
-        nopasswd: true
   - user: "%admins"
     rules:
       - commands: ALL
         run_as: ALL
         run_as_group: ALL
+        nopasswd: false
   - user: olduser
     state: absent
 ```
@@ -62,7 +62,7 @@ results in `/etc/sudoers.d/90-sudo-rules-deploy`:
 Defaults:deploy env_keep += "HOME"
 deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx, \
     /usr/bin/journalctl
-deploy ALL=(root) PASSWD: sudoedit /etc/nginx/nginx.conf
+deploy ALL=(root) NOPASSWD: sudoedit /etc/nginx/nginx.conf
 deploy ALL=(root) PASSWD: /usr/bin/apt
 deploy ALL=(postgres) NOPASSWD: /usr/bin/psql
 ```
@@ -78,7 +78,7 @@ and `/etc/sudoers.d/90-sudo-rules-group-admins`:
 | Variable | Default | Description |
 |---|---|---|
 | `sudo_rules_list` | **mandatory, no default** | List of entries, see below |
-| `sudo_rules_nopasswd` | `false` | Default of `nopasswd` for rules that do not set it, so a password is required unless a rule says otherwise |
+| `sudo_rules_nopasswd` | `true` | Default of `nopasswd` for rules that do not set it, so **no password is required** unless a rule sets `nopasswd: false` |
 | `sudo_rules_dir` | `/etc/sudoers.d` | Directory for the drop-in files |
 | `sudo_rules_main_file` | `/etc/sudoers` | Main sudoers file, checked for an include of the directory |
 | `sudo_rules_file_prefix` | `90-sudo-rules-` | File name prefix (letters, digits, `_`, `-`) |

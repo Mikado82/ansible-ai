@@ -10,18 +10,18 @@
 #       - commands:
 #           - /usr/bin/systemctl restart nginx
 #           - /usr/bin/systemctl reload nginx
-#         nopasswd: true    # no password prompt
 #       - edit_files:
 #           - /etc/nginx/nginx.conf
 #   - user: "%admins"
 #     rules:
-#       - commands: ALL     # full sudo, with password
+#       - commands: ALL
+#         nopasswd: false   # full sudo, with password
 #   - user: olduser
 #     state: absent
 
 # Default for rules without their own "nopasswd": true writes NOPASSWD (no
 # password prompt), false writes PASSWD (the user's password is required).
-sudo_rules_nopasswd: false
+sudo_rules_nopasswd: true
 
 # Directory for the generated drop-in files. It must be included by
 # /etc/sudoers (@includedir / #includedir), which the role checks.

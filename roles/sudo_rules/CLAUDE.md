@@ -35,8 +35,9 @@ specific commands (optionally with fixed arguments) or to files editable via
   an explicit `PASSWD`. sudo only inherits tags within one line (to the
   following commands), not across lines, so `PASSWD` is not strictly needed;
   it is written anyway so every line states its behaviour.
-  The default `sudo_rules_nopasswd` is `false` (secure by default):
-  passwordless rights must be requested explicitly per rule. All tag flags
+  The default `sudo_rules_nopasswd` is `true` (passwordless sudo is the main
+  use case); the examples set `nopasswd: false` explicitly for broad rights
+  such as `ALL`. All tag flags
   go through `| bool`, because extra vars (`-e x=false`) arrive as strings.
   `NOEXEC` and `SETENV` are optional tags.
 - **Own template instead of `community.general.sudoers`** (checked against
