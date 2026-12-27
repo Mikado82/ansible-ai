@@ -73,5 +73,8 @@ specific commands (optionally with fixed arguments) or to files editable via
   paths (validation, include check, absent entries, purge), and `PASSWD` rules, the negative
   cases (relative command, unknown key, missing rules, empty rule, invalid and
   colliding names, missing include, newline injection, invalid state).
-- **No real run with `become` against a host yet**, and not tested with
-  classic `sudo` (Debian/RHEL) `visudo`.
+- Run successfully with `become` against an Ubuntu 26.04 host with sudo-rs.
+- Classic `sudo`: only the generated files were checked (`visudo.ws`,
+  `cvtsudoers.ws`); no real run on a host with classic `sudo` (Debian/RHEL).
+- Automated regression tests were suggested in the review and deliberately
+  not added.
