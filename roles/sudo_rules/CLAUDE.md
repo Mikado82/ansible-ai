@@ -53,8 +53,11 @@ specific commands (optionally with fixed arguments) or to files editable via
 - **Defense against sudoers injection:** argument specs reject unknown keys and
   wrong types; asserts require absolute paths, single lines and restricted
   characters in names/run_as/hosts. `, : = \` in commands and paths are
-  escaped in the template. Every file goes through `visudo -cf` via
-  `validate:` before it replaces the old one.
+  escaped in the template. `#` (comment, drops the arguments) and `^...$`
+  arguments (regex in classic sudo) are rejected, as is `user: ALL` (every
+  user): `visudo` accepts all of these although they widen the rights.
+  Every file goes through `visudo -cf` via `validate:` before it replaces the
+  old one.
 - **Include check instead of editing `/etc/sudoers`**: the role never touches
   the main file; it only fails if `@includedir`/`#includedir` for the
   directory is missing.

@@ -30,7 +30,7 @@ Run it from the repository root, so `ansible.cfg` points Ansible at `roles/`.
 ```yaml
 sudo_rules_list:
   - user: deploy
-    comment: Deployment user, may only manage nginx
+    comment: Deployment user, may manage nginx and run apt update
     defaults:
       - env_keep += "HOME"
     rules:
@@ -39,7 +39,7 @@ sudo_rules_list:
           - /usr/bin/journalctl                # any arguments
       - edit_files:
           - /etc/nginx/nginx.conf
-      - commands: /usr/bin/apt
+      - commands: /usr/bin/apt update
         nopasswd: false                        # password required
       - commands: /usr/bin/psql
         run_as: postgres
@@ -58,12 +58,12 @@ results in `/etc/sudoers.d/90-sudo-rules-deploy`:
 ```
 # Ansible managed
 # sudo rights for deploy
-# Deployment user, may only manage nginx
+# Deployment user, may manage nginx and run apt update
 Defaults:deploy env_keep += "HOME"
 deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx, \
     /usr/bin/journalctl
 deploy ALL=(root) NOPASSWD: sudoedit /etc/nginx/nginx.conf
-deploy ALL=(root) PASSWD: /usr/bin/apt
+deploy ALL=(root) PASSWD: /usr/bin/apt update
 deploy ALL=(postgres) NOPASSWD: /usr/bin/psql
 ```
 
@@ -89,7 +89,7 @@ and `/etc/sudoers.d/90-sudo-rules-group-admins`:
 
 | Key | Default | Description |
 |---|---|---|
-| `user` | **mandatory** | User name, or `%<group>` for a group |
+| `user` | **mandatory** | User name, or `%<group>` for a group. `ALL` (every user) is rejected |
 | `state` | `present` | `absent` removes the entry's file |
 | `comment` | – | Comment at the top of the file (may span several lines) |
 | `defaults` | `[]` | sudo options only for this user/group, written as `Defaults:<user> <option>` |
@@ -114,6 +114,11 @@ The characters `,` `:` `=` and `\` in commands and paths are escaped
 automatically, so write them as you would type them (e.g.
 `/usr/bin/journalctl --since=today`). Wildcards (`*`, `?`) are passed through
 unchanged.
+
+`#` is rejected in commands and paths: sudoers treats it as the start of a
+comment, which would silently drop the rest of the arguments and so allow any.
+Arguments of the form `^...$` are rejected too, because classic sudo reads them
+as a regular expression and `sudo-rs` does not support them.
 
 ## Restricting sudo rights
 

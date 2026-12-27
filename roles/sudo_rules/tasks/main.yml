@@ -8,7 +8,7 @@
     fail_msg: >-
       sudo_rules_file_prefix must be non-empty and only contain letters,
       digits, "_" and "-" (got "{{ sudo_rules_file_prefix }}").
-      Each "user" must be a user name or "%<group>" (invalid: {{ invalid_users }}).
+      Each "user" must be a user name or "%<group>", not "ALL" (invalid: {{ invalid_users }}).
       Users must be unique after mapping them to file names
       (file names: {{ sudo_rules_file_names }}).
     quiet: true
@@ -42,7 +42,9 @@
     fail_msg: >-
       Entry "{{ item.0.user }}": every rule needs "commands" and/or "edit_files".
       Commands must be "ALL" or start with an absolute path, edit_files must be
-      absolute paths without whitespace, all of them on a single line.
+      absolute paths without whitespace, all of them on a single line and
+      without "#". Arguments of the form "^...$" (regular expressions) are
+      not supported.
       run_as, run_as_group and hosts must be plain sudoers names or lists
       (e.g. "root", "ALL", "www-data").
     quiet: true
@@ -118,9 +120,9 @@
 
     - name: Remove unlisted drop-in files
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ item.path }}"
         state: absent
-      loop: >-
-        {{ sudo_rules_existing.files | map(attribute='path')
-           | reject('in', sudo_rules_present_files | map('regex_replace', '^', sudo_rules_dir ~ '/') | list)
-           | list }}
+      loop: "{{ sudo_rules_existing.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when: (item.path | basename) not in sudo_rules_present_files

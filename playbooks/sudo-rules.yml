@@ -7,9 +7,9 @@
       vars:
         sudo_rules_list:
           # Manage nginx and edit its config without password (the default,
-          # sudo_rules_nopasswd: true), but update packages with password
+          # sudo_rules_nopasswd: true), but refresh the package lists with password
           - user: deploy
-            comment: Deployment user, may only manage nginx
+            comment: Deployment user, may manage nginx and run apt update
             rules:
               - commands:
                   - /usr/bin/systemctl restart nginx
@@ -17,7 +17,7 @@
               - edit_files:
                   - /etc/nginx/nginx.conf
                   - /etc/nginx/sites-available/default
-              - commands: /usr/bin/apt
+              - commands: /usr/bin/apt update
                 nopasswd: false
           # Run psql as postgres without password (e.g. for unattended backups)
           - user: backup
