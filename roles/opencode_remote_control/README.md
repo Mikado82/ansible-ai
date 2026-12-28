@@ -98,10 +98,17 @@ VPNs, proxies, TLS or firewall rules. Use SSH, a VPN or HTTPS when transporting
 the password over a network.
 
 Provider credentials are separate from the server password. Log in as the
-managed account and configure a provider before using its models:
+managed account and configure a provider before using its models. Set
+`OPENCODE_PASSWORD` in the client environment and use the explicit URL
+printed by the role. Omitting `--server` can start a separate background
+service. For the default listener, run the following in Bash.
 
 ```bash
-~/.opencode/bin/opencode auth login
+read -rsp 'OpenCode password: ' OPENCODE_PASSWORD
+echo
+export OPENCODE_PASSWORD
+~/.opencode/bin/opencode --server http://127.0.0.1:4096 auth login
+unset OPENCODE_PASSWORD
 ```
 
 Alternatively supply provider environment variables through encrypted vars:
@@ -148,12 +155,21 @@ another major version, installation fails before running the installer; pin a
 An unchanged run leaves a running service alone. The role stops services with
 changes to their unit, password, environment or installation before starting
 them on their configured ports. This lets existing accounts exchange ports in
-one run. After an authenticated request to `/api/location`, the role records
-the applied configuration in a private `.applied` file alongside the
+one run. All start attempts finish before API checks begin. A stop, start
+or verification failure is reported by account at the end of the role. Successful accounts retain their applied state.
+
+The health check reads the active user unit's MainPID. It sends a request
+line, then checks the accepted TCP socket against that process via Linux
+`/proc/net/tcp{,6}` and `/proc/<pid>/fd` before sending credentials over the
+same connection. The managed user must be able to inspect its own process
+and sockets. If ownership cannot be verified, the check fails closed.
+After an authenticated `/api/location` response containing a directory,
+the role records the applied configuration in a private `.applied` file alongside the
 environment file. A later run can then finish an interrupted restart.
 An existing managed service without an applied record restarts on the first
 run with this version of the role.
-`--check` previews changes without installing OpenCode or contacting its API.
+`--check` previews files, installation, enablement and running state without
+installing OpenCode or contacting its API. It cannot confirm API readiness.
 
 ## Operations and removal
 
@@ -188,13 +204,24 @@ role does not change account passwords or expiry policy.
 
 ## Local validation
 
-From this repository root:
+Run these commands in Bash from the repository root with Ansible installed
+for the active Python 3 interpreter.
 
 ```bash
 ansible-playbook -i localhost, playbooks/opencode-remote-control.yml --syntax-check
-ansible-playbook -i localhost, -c local roles/opencode_remote_control/tests/validate.yml
+tests=roles/opencode_remote_control/tests
+ansible-playbook -i localhost, -c local "$tests/validate.yml" -e opencode_rc_update=false
+ansible-playbook -i localhost, -c local "$tests/lifecycle.yml" -e opencode_rc_uninstall=false
+ansible-playbook -i localhost, -c local "$tests/vault.yml" --vault-password-file <(echo test-only)
+python3 -B "$tests/test_health.py"
 ```
 
 The local tests exercise accepted and rejected settings, verify the unit with
 `systemd-analyze`, and check restart planning for port swaps and interrupted
 password rotations. They use temporary fixtures for the binary and service files.
+
+The lifecycle test uses a simulated user manager and expects a rescued
+start failure. The vault fixture uses a public test password. The health
+tests open temporary loopback listeners and verify that an unrelated
+process receives no authorization header. Run the tests on ansible-core
+2.14, 2.18, 2.19 and 2.20 to cover both templating implementations.
