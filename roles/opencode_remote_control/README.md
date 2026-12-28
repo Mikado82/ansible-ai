@@ -46,6 +46,7 @@ The role requires a non-empty password even for localhost listeners. It writes
 the password and optional server environment to
 `~/.config/opencode-ansible/opencode-rc.env` with mode `0600`; secret tasks
 suppress logs and diffs. Password changes restart the service.
+Inline `!vault` values created with `ansible-vault encrypt_string` are also supported.
 
 For multiple accounts, assign distinct ports (all servers share the host network):
 

@@ -63,6 +63,8 @@
           users: [{name: agent, port: 4096garbage}]
         - label: unknown entry field
           users: [{name: agent, typo: value}]
+        - label: structured password
+          passwords: {agent: [invalid]}
         - label: missing password
           passwords: {}
         - label: newline in password
@@ -123,7 +125,11 @@
             src: ../templates/opencode-rc.service.j2
             dest: "{{ _fixture.path }}/opencode-rc.service"
             mode: "0600"
-            validate: /usr/bin/systemd-analyze --user verify %s
+
+        - name: Verify the rendered unit with its service filename on all Ansible versions
+          ansible.builtin.command:
+            argv: [/usr/bin/systemd-analyze, --user, verify, "{{ _fixture.path }}/opencode-rc.service"]
+          changed_when: false
 
         - name: Render private environment with special characters
           ansible.builtin.template:

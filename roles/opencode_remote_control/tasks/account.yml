@@ -9,7 +9,7 @@
 - name: Record an existing account
   vars:
     _passwd: "{{ _opencode_rc_passwd.ansible_facts.getent_passwd.get(_opencode_rc_entry.name) }}"
-  when: _passwd is not none
+  when: _opencode_rc_passwd.ansible_facts.getent_passwd.get(_opencode_rc_entry.name) is not none
   block:
     - name: Validate account and home path
       ansible.builtin.assert:

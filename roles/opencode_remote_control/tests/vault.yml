@@ -1,0 +1,32 @@
+---
+- name: Check inline vault password support
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ansible_facts:
+      system: Linux
+      os_family: Debian
+      service_mgr: systemd
+      architecture: x86_64
+    opencode_rc_users: [agent]
+    _opencode_rc_entry: {name: agent}
+    opencode_rc_passwords:
+      agent: !vault |
+                $ANSIBLE_VAULT;1.1;AES256
+                63313335353836373464643338336466653939383632653134643334306662613461643238373461
+                6133613234303962346266616366613163616632353264360a666239623262666636666537333936
+                65336263313934633333383430386530336166646636303836613638653762616135363038333562
+                6439633461323731340a323861646134306264656132306365393562633438326565396662366364
+                37343231373034356463336638643830633661323935376366373166656335303166
+  tasks:
+    - name: Validate an encrypted inline password
+      ansible.builtin.include_role:
+        name: opencode_remote_control
+        tasks_from: validate
+        public: true
+
+    - name: Check the rendered server password
+      ansible.builtin.assert:
+        that:
+          - "'OPENCODE_PASSWORD=\"test-inline-password\"' in lookup('template', '../templates/server.env.j2')"
+      no_log: true

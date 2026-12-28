@@ -65,7 +65,7 @@
 - name: Validate server passwords
   ansible.builtin.assert:
     that:
-      - opencode_rc_passwords.get(item.name, '') is string
+      - opencode_rc_passwords.get(item.name, '') is string or opencode_rc_passwords.get(item.name, '') is ansible.builtin.vault_encrypted
       - opencode_rc_passwords.get(item.name, '') | trim | length > 0
       - opencode_rc_passwords.get(item.name, '') is not search('[\x00-\x1f\x7f]')
     fail_msg: Supply a non-empty, single-line password for every present account in opencode_rc_passwords, preferably using Vault.
