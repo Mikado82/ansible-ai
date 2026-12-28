@@ -9,6 +9,32 @@
     path: "{{ _opencode_rc_entry.home }}/.config/systemd/user/{{ opencode_rc_service_name }}.service"
   register: _opencode_rc_unit_stat
 
+- name: Inspect a potentially running service whose unit file is gone
+  ansible.builtin.command:
+    argv: [systemctl, --user, show, --property=ActiveState, --value, "{{ opencode_rc_service_name }}.service"]
+  register: _opencode_rc_loaded
+  check_mode: false
+  changed_when: false
+  failed_when: _opencode_rc_loaded.rc != 0 and _opencode_rc_loaded.stdout != 'inactive'
+  when: _opencode_rc_bus.stat.exists and not _opencode_rc_unit_stat.stat.exists
+
+- name: Preview stopping an orphaned service
+  ansible.builtin.debug:
+    msg: "Would stop the running service for {{ _opencode_rc_entry.name }}."
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - _opencode_rc_bus.stat.exists and not _opencode_rc_unit_stat.stat.exists
+    - _opencode_rc_loaded.stdout not in ['inactive', 'failed']
+
+- name: Stop an orphaned service before removing credentials
+  ansible.builtin.command:
+    argv: [systemctl, --user, stop, "{{ opencode_rc_service_name }}.service"]
+  when:
+    - _opencode_rc_bus.stat.exists and not _opencode_rc_unit_stat.stat.exists
+    - _opencode_rc_loaded.stdout not in ['inactive', 'failed']
+    - not ansible_check_mode
+
 - name: Stop and disable the service
   ansible.builtin.systemd:
     name: "{{ opencode_rc_service_name }}.service"
@@ -39,4 +65,4 @@
     path: "{{ _opencode_rc_entry.home }}/{{ item }}"
     state: absent
   loop: [.opencode/bin/opencode, .opencode/bin/opencode2, .cache/opencode-ansible]
-  when: opencode_rc_uninstall
+  when: (opencode_rc_uninstall | bool)

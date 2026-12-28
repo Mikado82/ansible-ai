@@ -8,6 +8,8 @@
   ansible.builtin.include_role:
     name: opencode_remote_control
     tasks_from: present
+    apply:
+      check_mode: "{{ _deployment.preview | default(false) }}"
   vars:
     _opencode_rc_entry:
       name: "{{ _account.name }}"

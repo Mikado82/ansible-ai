@@ -164,8 +164,10 @@
             - {label: unchanged deployment, ports: [4096, 4097], pending: []}
             - {label: both sides of port swap, ports: [4097, 4096], pending: [agent, developer], apply: true}
             - {label: interrupted rotation, ports: [4097, 4096], rotate: true, pending: [agent]}
+            - {label: preview retry, ports: [4097, 4096], rotate: true, pending: [agent], preview: true}
             - {label: retry rotation, ports: [4097, 4096], rotate: true, pending: [agent], apply: true}
             - {label: applied rotation, ports: [4097, 4096], rotate: true, pending: []}
+            - {label: preview applied, ports: [4097, 4096], rotate: true, pending: [], preview: true}
           loop_control:
             loop_var: _deployment
             label: "{{ _deployment.label }}"

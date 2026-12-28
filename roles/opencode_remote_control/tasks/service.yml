@@ -1,12 +1,4 @@
 ---
-- name: Manage the OpenCode user service
-  ansible.builtin.systemd:
-    name: "{{ opencode_rc_service_name }}.service"
-    scope: user
-    daemon_reload: true
-    enabled: true
-    state: started
-
 - name: Wait for the authenticated OpenCode API
   vars:
     _probe_host: "{{ {'0.0.0.0': '127.0.0.1', '::': '::1'}.get(opencode_rc_hostname, opencode_rc_hostname) }}"

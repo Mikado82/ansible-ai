@@ -176,7 +176,8 @@ opencode_rc_uninstall: true
 ```
 
 Absent entries need no password and tolerate missing accounts. Removal stops
-and disables the unit, deletes its environment file, and reloads the user
+and disables the unit, including stopping a running service whose unit file
+was deleted. It removes the private configuration and reloads the user
 manager if running. Working directories, OpenCode credentials/configuration,
 session history, and lingering are preserved. Lingering may be needed by other
 user services, including the Claude and Codex roles.

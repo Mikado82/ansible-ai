@@ -15,6 +15,7 @@
     - name: Initialize account and service state for this run
       ansible.builtin.set_fact:
         _opencode_rc_accounts: []
+        _opencode_rc_failures: {}
         _opencode_rc_pending_restart: []
         _opencode_rc_revisions: {}
 
@@ -56,16 +57,6 @@
             loop_var: _opencode_rc_entry
             label: "{{ _opencode_rc_entry.name }}"
 
-        - name: Stop changed services before starting any of them
-          ansible.builtin.include_tasks: stop.yml
-          loop: "{{ _opencode_rc_present }}"
-          loop_control:
-            loop_var: _opencode_rc_entry
-            label: "{{ _opencode_rc_entry.name }}"
-          when:
-            - not ansible_check_mode
-            - not opencode_rc_start or _opencode_rc_entry.name in _opencode_rc_pending_restart
-
     - name: Enable lingering and start user managers
       ansible.builtin.include_tasks:
         file: manager.yml
@@ -75,7 +66,7 @@
       loop_control:
         loop_var: _opencode_rc_entry
         label: "{{ _opencode_rc_entry.name }}"
-      when: opencode_rc_start
+      when: (opencode_rc_start | bool)
 
     - name: Start and verify services as their account owners
       become: true
@@ -84,10 +75,47 @@
         HOME: "{{ _opencode_rc_entry.home }}"
         XDG_RUNTIME_DIR: "/run/user/{{ _opencode_rc_entry.uid }}"
       block:
-        - name: Enable the service and verify the authenticated API
-          ansible.builtin.include_tasks: service.yml
+        - name: Preview the service state
+          ansible.builtin.include_tasks: preview.yml
           loop: "{{ _opencode_rc_present }}"
           loop_control:
             loop_var: _opencode_rc_entry
             label: "{{ _opencode_rc_entry.name }}"
-          when: opencode_rc_start and not ansible_check_mode
+          when: ansible_check_mode
+
+        - name: Stop changed services before starting any of them
+          ansible.builtin.include_tasks: phase.yml
+          vars:
+            _opencode_rc_phase: stop
+          loop: "{{ _opencode_rc_present }}"
+          loop_control:
+            loop_var: _opencode_rc_entry
+            label: "{{ _opencode_rc_entry.name }}"
+          when:
+            - not ansible_check_mode
+            - not (opencode_rc_start | bool) or _opencode_rc_entry.name in _opencode_rc_pending_restart
+
+        - name: Start all services before checking any API
+          ansible.builtin.include_tasks: phase.yml
+          vars:
+            _opencode_rc_phase: start
+          loop: "{{ _opencode_rc_present }}"
+          loop_control:
+            loop_var: _opencode_rc_entry
+            label: "{{ _opencode_rc_entry.name }}"
+          when: (opencode_rc_start | bool) and not ansible_check_mode
+
+        - name: Verify and record successful deployments
+          ansible.builtin.include_tasks: phase.yml
+          vars:
+            _opencode_rc_phase: service
+          loop: "{{ _opencode_rc_present }}"
+          loop_control:
+            loop_var: _opencode_rc_entry
+            label: "{{ _opencode_rc_entry.name }}"
+          when: (opencode_rc_start | bool) and not ansible_check_mode
+
+    - name: Report unsuccessful accounts and phases
+      ansible.builtin.fail:
+        msg: "OpenCode deployment failed for {{ _opencode_rc_failures }}"
+      when: _opencode_rc_failures | length > 0
