@@ -27,6 +27,7 @@
   ansible.builtin.get_url:
     url: https://opencode.ai/v2/install
     dest: "{{ _opencode_rc_entry.home }}/.cache/opencode-ansible/install.sh"
+    checksum: "sha256:{{ opencode_rc_installer_sha256 }}"
     force: true
     mode: "0600"
 

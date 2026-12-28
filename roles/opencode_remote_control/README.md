@@ -7,7 +7,13 @@ Requires Ansible >= 2.14 and privilege escalation to root.
 The role uses the [official v2 installer](https://opencode.ai/v2/install),
 installs into `~/.opencode/bin`, and verifies the installed major version.
 The generic `https://opencode.ai/install` installer installs v1 and is not used.
-No Node.js installation is needed. Shell profiles are not modified.
+No Node.js installation is needed. Shell profiles are preserved.
+
+The role verifies the download against the installer SHA256 pinned in
+`defaults/main.yml`. If upstream changes the script, review the new script
+and update `opencode_rc_installer_sha256` with its trusted lowercase digest.
+A mismatch stops the installation before the script runs. This pin covers
+the installer script only. The installer downloads the CLI separately.
 
 One server runs per account. It provides the API and web UI and can work with
 multiple projects. Lingering starts the user manager at boot without an SSH
@@ -121,6 +127,7 @@ See the [OpenCode standalone server documentation](https://opencode.ai/docs/cli/
 | `opencode_rc_users` | required | Account names or dictionaries with `name`, `work_dir`, `port`, `state`; one entry per account |
 | `opencode_rc_passwords` | `{}` | Account-to-password mapping; required for present accounts |
 | `opencode_rc_version` | `latest` | Current stable release on first install, or an explicit stable `2.x.y`; other majors are refused |
+| `opencode_rc_installer_sha256` | pinned in defaults | Expected SHA256 of the official installer script |
 | `opencode_rc_update` | `false` | Reinstall/update even if v2 is already installed |
 | `opencode_rc_start` | `true` | Enable/start the unit; `false` stops/disables it |
 | `opencode_rc_service_name` | `opencode-rc` | User unit name; keep stable after deployment |

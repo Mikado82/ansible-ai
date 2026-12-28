@@ -65,6 +65,8 @@
           users: [{name: agent, typo: value}]
         - label: structured password
           passwords: {agent: [invalid]}
+        - label: malformed installer digest
+          digest: bad
         - label: missing password
           passwords: {}
         - label: newline in password
