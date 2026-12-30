@@ -1,0 +1,12 @@
+---
+- name: Reconcile one account without blocking the remaining accounts
+  when: _opencode_rc_entry.name not in _opencode_rc_failures
+  vars:
+    _opencode_rc_probe_host: "{{ {'0.0.0.0': '127.0.0.1', '::': '::1'}.get(opencode_rc_hostname, opencode_rc_hostname) }}"
+  block:
+    - name: Run the requested service phase
+      ansible.builtin.include_tasks: "{{ _opencode_rc_phase }}.yml"
+  rescue:
+    - name: Remember the unsuccessful phase without exposing credentials
+      ansible.builtin.set_fact:
+        _opencode_rc_failures: "{{ _opencode_rc_failures | combine({_opencode_rc_entry.name: _opencode_rc_phase}) }}"

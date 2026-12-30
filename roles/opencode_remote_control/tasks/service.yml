@@ -1,0 +1,31 @@
+---
+- name: Wait for the authenticated OpenCode API on the managed connection
+  opencode_rc_health:
+    unit: "{{ opencode_rc_service_name }}.service"
+    host: "{{ _opencode_rc_probe_host }}"
+    port: "{{ _opencode_rc_entry.port }}"
+    password: "{{ opencode_rc_passwords[_opencode_rc_entry.name] | string }}"
+  register: _opencode_rc_health
+  until: _opencode_rc_health is succeeded
+  retries: 15
+  delay: 2
+  no_log: true
+
+- name: Record the applied configuration after the authenticated check
+  ansible.builtin.copy:
+    content: "{{ _opencode_rc_revisions[_opencode_rc_entry.name] }}"
+    dest: "{{ _opencode_rc_entry.home }}/.config/opencode-ansible/{{ opencode_rc_service_name }}.applied"
+    mode: "0600"
+    follow: false
+  no_log: true
+  diff: false
+
+- name: Explain access and provider setup
+  ansible.builtin.debug:
+    msg: >-
+      {{ _opencode_rc_entry.name }}: OpenCode v2 on {{ opencode_rc_hostname }}:{{ _opencode_rc_entry.port }}.
+      Manage as this user: systemctl --user status {{ opencode_rc_service_name }}.
+      Connect with ~/.opencode/bin/opencode --server <server-url>, setting OPENCODE_PASSWORD
+      on the client. As this account, set OPENCODE_PASSWORD and configure a provider with
+      ~/.opencode/bin/opencode --server http://{{ '[' ~ _opencode_rc_probe_host ~ ']' if ':' in _opencode_rc_probe_host else _opencode_rc_probe_host }}:{{ _opencode_rc_entry.port }} auth login.
+      Use an SSH tunnel, VPN or HTTPS reverse proxy for remote access. See the role README.

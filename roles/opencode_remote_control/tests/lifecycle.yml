@@ -1,0 +1,90 @@
+---
+- name: Test service failure isolation and removal using a fake systemctl
+  hosts: localhost
+  gather_facts: false
+  vars:
+    opencode_rc_service_name: opencode-role-fixture
+    _opencode_rc_failures: {}
+    _opencode_rc_entry:
+      name: fixture
+      uid: "{{ lookup('pipe', 'id -u') }}"
+      home: "{{ _tmp.path }}"
+  tasks:
+    - name: Create an isolated home
+      ansible.builtin.tempfile:
+        state: directory
+      register: _tmp
+
+    - name: Exercise service tasks without contacting a user manager
+      environment:
+        PATH: "{{ _tmp.path }}:/usr/bin:/bin"
+        DBUS_SESSION_BUS_ADDRESS: "unix:path={{ _tmp.path }}/no-bus"
+        XDG_RUNTIME_DIR: "{{ _tmp.path }}"
+      block:
+        - name: Provide a fake user manager
+          ansible.builtin.copy:
+            dest: "{{ _tmp.path }}/systemctl"
+            mode: "0700"
+            content: |
+              #!/bin/sh
+              echo "$*" >> "{{ _tmp.path }}/calls"
+              case "$*" in
+                *daemon-reload*) exit 0 ;;
+                *--value*) echo active ;;
+                *show*) printf 'LoadState=loaded\nActiveState=inactive\nUnitFileState=disabled\n' ;;
+                *is-enabled*) echo enabled ;;
+                *start*broken*) exit 1 ;;
+                *start*working*) touch "{{ _tmp.path }}/started" ;;
+                *stop*) touch "{{ _tmp.path }}/stopped" ;;
+              esac
+
+        - name: Start two services with the first one failing
+          ansible.builtin.include_role:
+            name: opencode_remote_control
+            tasks_from: phase
+          vars:
+            _opencode_rc_phase: start
+            _opencode_rc_entry: {name: "{{ _account }}"}
+            opencode_rc_service_name: "opencode-role-fixture-{{ _account }}"
+          loop: [broken, working]
+          loop_control:
+            loop_var: _account
+
+        - name: Require only the failing account to be recorded
+          ansible.builtin.assert:
+            that:
+              - _opencode_rc_failures == {'broken':'start'}
+              - (_tmp.path ~ '/started') is file
+
+        - name: Preview the inactive service
+          ansible.builtin.include_role:
+            name: opencode_remote_control
+            tasks_from: preview
+
+        - name: Check that the preview reported a change
+          ansible.builtin.assert:
+            that: _opencode_rc_preview is changed
+
+        - name: Create a file that uninstall must preserve
+          ansible.builtin.file:
+            path: "{{ _tmp.path }}/.cache/opencode-ansible"
+            state: directory
+            mode: "0700"
+
+        - name: Remove a service without its unit file
+          ansible.builtin.include_role:
+            name: opencode_remote_control
+            tasks_from: absent
+          vars:
+            opencode_rc_uninstall: "false"
+
+        - name: Check removal with an online or offline user manager
+          ansible.builtin.assert:
+            that:
+              - not _opencode_rc_bus.stat.exists or (_tmp.path ~ '/stopped') is file
+              - (_tmp.path ~ '/.cache/opencode-ansible') is directory
+      always:
+        - name: Remove the test home
+          ansible.builtin.file:
+            path: "{{ _tmp.path }}"
+            state: absent

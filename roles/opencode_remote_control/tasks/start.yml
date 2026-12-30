@@ -1,0 +1,8 @@
+---
+- name: Manage the OpenCode user service
+  ansible.builtin.systemd:
+    name: "{{ opencode_rc_service_name }}.service"
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: started
